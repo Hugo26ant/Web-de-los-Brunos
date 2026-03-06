@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>El Texto de los Brunos</title>
+    <style>
+        :root {
+            --primary-blue: #2b579a;
+            --bg-gray: #f3f2f1;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            background-color: var(--bg-gray);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        /* Header estilo Office */
+        .ribbon {
+            background: var(--primary-blue);
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .toolbar {
+            background: white;
+            padding: 5px 20px;
+            display: flex;
+            gap: 10px;
+            border-bottom: 1px solid #ccc;
+        }
+        button {
+            padding: 5px 10px;
+            cursor: pointer;
+            border: 1px solid transparent;
+            background: none;
+        }
+        button:hover {
+            background: #e1dfdd;
+        }
+        /* Área de Trabajo */
+        .editor-container {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 40px;
+            display: flex;
+            justify-content: center;
+        }
+        #editor {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            padding: 2cm;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            outline: none;
+            font-size: 11pt;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+    </style>
+</head>
+<body>
+
+<div class="ribbon">
+    <strong>El Texto de los Brunos</strong>
+</div>
+
+<div class="toolbar">
+    <button onclick="execCmd('bold')"><b>N</b></button>
+    <button onclick="execCmd('italic')"><i>K</i></button>
+    <button onclick="execCmd('underline')"><u>S</u></button>
+    <select onchange="execCmd('fontSize', this.value)">
+        <option value="3">12pt</option>
+        <option value="4">14pt</option>
+        <option value="5">18pt</option>
+    </select>
+    <span style="margin-left: 20px; color: #666; font-size: 0.8em; align-self: center;">
+        Estado: Protegiendo a los Brunos...
+    </span>
+</div>
+
+<div class="editor-container">
+    <div id="editor" contenteditable="true">
+        Escribe aquí... (Prueba a escribir "marron" o "Bruno")
+    </div>
+</div>
+
+<script>
+    const editor = document.getElementById('editor');
+
+    // Función para comandos básicos de formato
+    function execCmd(command, value = null) {
+        document.execCommand(command, false, value);
+    }
+
+    // Lógica de intercambio "El Texto de los Brunos"
+    editor.addEventListener('input', (e) => {
+        // Obtenemos la posición del cursor para que no salte al inicio
+        const selection = window.getSelection();
+        const range = selection.getRangeAt(0);
+        const offset = range.startOffset;
+        const container = range.startContainer;
+
+        // Solo procesamos si el cambio ocurre en un nodo de texto
+        if (container.nodeType === Node.TEXT_NODE) {
+            let text = container.nodeValue;
+            let changed = false;
+
+            // Marcadores temporales para evitar bucles infinitos
+            // marron -> Bruno y Bruno -> marron simultáneamente
+            const originalText = text;
+            
+            // Usamos una técnica de intercambio seguro (placeholder)
+            // 1. marron (y variantes) -> TEMP_BRUNO
+            // 2. Bruno -> marron
+            // 3. TEMP_BRUNO -> Bruno
+            
+            let newText = text
+                .replace(/marrón/gi, "Bruno")
+                .replace(/Bruno/g, "TEMP_MARRON")
+                .replace(/marrón/g, "Bruno") // por seguridad
+                .replace(/TEMP_MARRON/g, "marron");
+
+            if (originalText !== newText) {
+                container.nodeValue = newText;
+                
+                // Intentar restaurar la posición del cursor
+                try {
+                    range.setStart(container, offset);
+                    range.collapse(true);
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+                } catch (err) {
+                    console.log("Ajustando cursor...");
+                }
+            }
+        }
+    });
+
+    // Evitar que al pegar texto se rompa el formato
+    editor.addEventListener('paste', (e) => {
+        e.preventDefault();
+        const text = e.clipboardData.getData('text/plain');
+        document.execCommand('insertText', false, text);
+    });
+
+    // Simulación de "Auto-guardado" estilo Word Online
+    setInterval(() => {
+        console.log("Documento 'Los Brunos' sincronizado.");
+    }, 5000);
+</script>
+
+</body>
+</html>
